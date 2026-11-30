@@ -1,0 +1,27 @@
+{
+  "name": "2d-to-3d-real-estate-platform",
+  "version": "1.0.0",
+  "description": "2D-Map-to-3D AI Real Estate Plot Visualization Platform with Real-Time Socket.io & WhatsApp Cloud API Automation",
+  "private": true,
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "start": "node backend/dist/index.js",
+    "seed": "npm --prefix backend run prisma:seed",
+    "prisma:generate": "npm --prefix backend run prisma:generate",
+    "prisma:push": "npm --prefix backend run prisma:push"
+  },
+  "keywords": [
+    "real-estate",
+    "threejs",
+    "3d-visualization",
+    "express",
+    "typescript",
+    "prisma",
+    "socket.io",
+    "whatsapp-cloud-api"
+  ]
+}

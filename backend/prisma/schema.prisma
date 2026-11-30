@@ -1,0 +1,174 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  DEVELOPER_ADMIN
+  SALES_AGENT
+}
+
+enum PlotFacing {
+  EAST
+  WEST
+  NORTH
+  SOUTH
+  NORTH_EAST
+  NORTH_WEST
+}
+
+enum PlotStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+}
+
+enum LeadSource {
+  PLOT_PANEL
+  AI_CONCIERGE
+  WHATSAPP_INBOUND
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  SITE_VISITED
+  BOOKED
+  LOST
+}
+
+enum WhatsAppStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+model Organization {
+  id                    String   @id @default(uuid())
+  name                  String
+  contactPhone          String
+  whatsappPhoneNumberId String?
+  whatsappAccessToken   String?
+  createdAt             DateTime @default(now())
+
+  users User[]
+  sites Site[]
+
+  @@map("organizations")
+}
+
+model User {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  email          String       @unique
+  passwordHash   String
+  role           Role         @default(SALES_AGENT)
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@map("users")
+}
+
+model Site {
+  id               String       @id @default(uuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  slug             String       @unique
+  name             String
+  location         String
+  reraId           String
+  googleMapsPinUrl String?
+  brochurePdfUrl   String?
+  mapImageUrl      String
+  mapWidthPx       Int
+  mapHeightPx      Int
+  scaleFtPerPx     Float        @default(1.0)
+  baseRatePerSqFt  Decimal      @db.Decimal(10, 2)
+  isPublished      Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  plots Plot[]
+  leads Lead[]
+
+  @@index([organizationId])
+  @@index([slug])
+  @@map("sites")
+}
+
+model Plot {
+  id                  String              @id @default(uuid())
+  siteId              String
+  site                Site                @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  plotNumber          String
+  blockName           String
+  polygonCoords       Json                // Array of normalized { x, y } vertices mapped 1:1 to 2D layout
+  centerCoords        Json                // { x, y } anchor for floating 3D labels & camera zoom
+  widthFt             Float
+  depthFt             Float
+  areaSqFt            Float
+  areaSqYd            Float               // areaSqFt / 9
+  facing              PlotFacing          @default(EAST)
+  isCorner            Boolean             @default(false)
+  ratePerSqFt         Decimal             @db.Decimal(10, 2)
+  totalPriceInr       Decimal             @db.Decimal(14, 2)
+  status              PlotStatus          @default(AVAILABLE)
+  housePlanTemplateId String?
+  housePlanTemplate   HousePlanTemplate?  @relation(fields: [housePlanTemplateId], references: [id], onDelete: SetNull)
+  updatedAt           DateTime            @updatedAt
+
+  leads Lead[]
+
+  @@unique([siteId, plotNumber])
+  @@index([siteId])
+  @@index([status])
+  @@index([facing])
+  @@map("plots")
+}
+
+model HousePlanTemplate {
+  id              String   @id @default(uuid())
+  name            String
+  minWidthFt      Float
+  minDepthFt      Float
+  floors          Int      @default(2)
+  builtUpAreaSqFt Float
+  roomLayoutJson  Json     // Structured 3D cutaway rooms, dimensions, furniture markers, labels
+
+  plots Plot[]
+
+  @@map("house_plan_templates")
+}
+
+model Lead {
+  id                 String         @id @default(uuid())
+  siteId             String
+  site               Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  plotId             String?
+  plot               Plot?          @relation(fields: [plotId], references: [id], onDelete: SetNull)
+  buyerName          String
+  buyerPhone         String
+  budgetRange        String?
+  preferredVisitDate String?
+  preferredTimeSlot  String?
+  source             LeadSource     @default(PLOT_PANEL)
+  status             LeadStatus     @default(NEW)
+  whatsappMessageId  String?
+  whatsappStatus     WhatsAppStatus @default(PENDING)
+  notes              String?
+  createdAt          DateTime       @default(now())
+
+  @@index([siteId])
+  @@index([plotId])
+  @@index([status])
+  @@index([buyerPhone])
+  @@map("leads")
+}

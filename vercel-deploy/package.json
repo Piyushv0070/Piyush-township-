@@ -1,0 +1,9 @@
+{
+  "name": "piyush-township-models-vercel",
+  "version": "1.0.0",
+  "description": "Piyush Township Models 3D Masterplan Platform (Vercel Standalone Deployment)",
+  "private": true,
+  "scripts": {
+    "start": "npx serve ."
+  }
+}
